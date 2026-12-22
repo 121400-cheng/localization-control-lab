@@ -1,0 +1,29 @@
+# 实验划分与评测协议配置
+splits:
+  e01_seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+  dev_seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]          # 开发/分析种子（10个）
+  test_seeds: [100, 101, 102, 103, 104, 105, 106, 107, 108, 109,
+               110, 111, 112, 113, 114, 115, 116, 117, 118, 119]  # 独立测试种子（20个，禁止调参）
+
+e01_reference_rmse_m:
+  A_no_delay_no_outage: 0.7302
+  B_100ms_delay_no_outage: 0.7761
+  C_no_delay_5s_outage: 1.6665
+  D_100ms_delay_5s_outage: 1.7235
+
+e04_matrix:
+  methods: ["gnss_only", "imu_only", "cv_kf", "ekf"]
+  trajectories: ["const_velocity", "circle", "s_curve", "stop_and_go"]
+  conditions:
+    - "normal"
+    - "delay_100ms"
+    - "outage_5s"
+    - "outage_10s"
+    - "outlier_3x8m"
+    - "delay_100ms_outage_5s"
+  total_planned_runs: 1920   # 4 * 4 * 6 * 20
+
+recovery_definition:
+  error_threshold_m: 1.0     # 研究实验定义：定位误差阈值 [m]
+  hold_duration_s: 1.0       # 连续保持低于阈值的时长 [s]
+  note: "研究实验定义，不能作为真实产品性能要求"

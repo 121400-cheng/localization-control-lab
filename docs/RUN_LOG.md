@@ -1,0 +1,21 @@
+# 实验运行日志 (`RUN_LOG.md`)
+
+项目目录：`D:\localization-control-lab`
+执行环境：`D:\localization-control-lab\.venv\Scripts\python.exe` (`Python 3.11.4`)
+
+| 阶段 | 执行命令 | 状态 | 耗时 | 核心输出与指标 |
+|---|---|---|---|---|
+| E00 | `C:\Users\1\AppData\Local\Programs\Python\Python311\python.exe -m venv d:\localization-control-lab\.venv` | PASS | ~5s | 独立虚拟环境创建完成 |
+| E00 | `pip install numpy scipy pandas matplotlib pyyaml pytest pyproj` | PASS | 38s | 安装 numpy 2.4.6, scipy 1.17.1, pandas 3.1.2, matplotlib 3.11.2, pyyaml 6.0.5, pytest 9.2.0, pyproj 3.7.2 |
+| E00 | 工具链检查 (`g++`, `clang++`, `cl`, `cmake`, `Eigen`, `MATLAB R2021b`) | **BLOCKED** | <1s | 未检测到 C++ 编译器、Eigen 与 MATLAB R2021b/Simulink |
+| E01 | `python run.py --stage E01` | PASS | ~3s | A=`0.730246 m` (ref `0.7302`), B=`0.776080 m` (ref `0.7761`), C=`1.666479 m` (ref `1.6665`), D=`1.723506 m` (ref `1.7235`) |
+| E02 | `python run.py --stage E02` | PASS | ~5s | 6场景×3噪声模式 + 零偏敏感性 + 采样频率敏感性；S形带噪声+零偏+RW末端位置误差 `47.48 m`，圆周 `8.10 m` |
+| E03 | `python run.py --stage E03` | PASS | ~16s | 雅可比校验最大误差 `7.484e-10`；正常工况 EKF RMSE `0.2195 m` (NIS `1.9858`, 95%内 `94.7%`)；100ms延迟补偿 `0.2584 m -> 0.2254 m` |
+| TEST | `python -m pytest -v` | PASS | 0.11s | 首轮 `test_wrap_angle` 因 `[-pi, pi)` 边界符号断言失败，修正断言后 **8/8 passed** |
+| E04 | `python run.py --stage E04` | PASS | 198.59s | **1920/1920 成功**（独立测试种子 100~119）；完整保留 `cv_kf` 在圆周/启停工况的发散与未恢复失败样本 |
+| E05 | `python run.py --stage E05` | PASS | ~18s | 纯延迟自检精确命中 0/50/100/200ms；最优 ARX(1,4,15) 1步FIT=97.79% / 自由滚动FIT=54.35%；`ekf_compensate` 计算耗时随延迟线性增长而 RMSE 保持 0.125~0.133m |
+| E06 | `python run.py --stage E06` | PASS | ~129s | 四组独立真闭环验证完成；发现并定量证实 `cv_kf` 定位更优 (0.689 vs 0.775m) 但真实跟踪误差反而比 `gnss_only` 差 2.29 倍 (0.643 vs 0.281m) |
+| TEST2 | `python -m pytest -v` | PASS | 0.91s | 新增 `tests/test_stage2.py`，全量 **12/12 passed** |
+| E07 | `python run.py --stage E07` | PASS | ~10s | 下载并回放真实 NCLT `2012-01-08` 双独立窗口（`winA`/`winB`）；验证三维重力补偿有效；保留 `winA` 固定门限锁死 (`232/462` 拒收) 真实失败案例 |
+| E08 | `python run.py --stage E08` | **BLOCKED** | <1s | 生成 Python 金标准轨迹与 LQR 核对基准；C++17/Eigen 与 MATLAB/Simulink 因工具链缺失未执行 |
+| E09 | `python run.py --stage E09` | PASS | <1s | RTM 汇总 `10 PASS / 1 BLOCKED`，生成 `reports/E09_AUTO_REPORT.md` |

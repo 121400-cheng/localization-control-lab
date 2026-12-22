@@ -1,0 +1,29 @@
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Outputs & large artifacts (keep reports/ and small summary tables tracked)
+out/
+data/raw/
+data/cache/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Build artifacts (C++ / MATLAB)
+cpp/build/
+*.exe
+*.obj
+*.slxc
+slprj/

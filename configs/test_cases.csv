@@ -1,0 +1,13 @@
+case_id,test_goal,user_scenario,input_data,test_env,param_config,fault_injection,expected_behavior,metrics,actual_result,failure_reason,repro_command
+TC-E00-01,环境审计与依赖校验,首次搭建研究环境,本机工具链,Windows 10/11 + Python 3.11 venv,requirements.txt,无,记录可用与缺失工具并明确标记BLOCKED,版本清单完整度,Python/Git/核心库就绪；g++/Eigen/MATLAB未安装标记为BLOCKED,无,python --version
+TC-E01-01,GNSS基线A复现(无延迟无中断),正常室外GNSS定位,S形轨迹+seeds 0~9,Python 3.11 venv,configs/sensor.yaml,无,RMSE均值接近0.7302m,RMSE/MAE/P95/Max/有效率,0.730246m (误差0.000046m),无,python run.py --stage E01
+TC-E01-02,GNSS基线B复现(100ms延迟),通信或解算延迟,S形轨迹+seeds 0~9,Python 3.11 venv,configs/sensor.yaml,100ms延迟,RMSE均值接近0.7761m,RMSE/数据年龄/延迟,0.776080m (误差0.000020m),无,python run.py --stage E01
+TC-E01-03,GNSS基线C复现(5s中断),遮挡/隧道失锁,S形轨迹+seeds 0~9,Python 3.11 venv,configs/sensor.yaml,[25,30)s中断,RMSE均值接近1.6665m,RMSE/有效率,1.666479m (误差0.000021m),无,python run.py --stage E01
+TC-E01-04,GNSS基线D复现(100ms延迟+5s中断),延迟叠加遮挡,S形轨迹+seeds 0~9,Python 3.11 venv,configs/sensor.yaml,100ms延迟+[25,30)s中断,RMSE均值接近1.7235m,RMSE/有效率/最大数据年龄,1.723506m (误差0.000006m),无,python run.py --stage E01
+TC-E02-01,无噪声纯IMU积分校验,运动学与坐标变换正确性验证,匀速直线无噪声,pytest,configs/simulation.yaml,无,位置误差接近数值零,max pos error,待pytest验证,无,pytest tests/test_core.py -k noiseless
+TC-E02-02,IMU零偏与频率敏感性分析,评估MEMS误差源主导项,S形/圆周/6场景,Python 3.11 venv,configs/sensor.yaml,固定零偏/随机游走/降频,零偏增大显著推高漂移,末端误差/RMSE,已完成(见E02报告),无,python run.py --stage E02
+TC-E03-01,EKF解析雅可比数值校验,避免求导符号错误,随机状态与控制输入,pytest,src/estimation/ekf.py,无,中心差分误差<1e-7,max abs err,待E03/pytest汇总,无,pytest tests/test_core.py -k jacobian
+TC-E03-02,EKF创新一致性与PSD校验,滤波器数值稳定性验证,S形+seeds 0~9,Python 3.11 venv,configs/kalman.yaml,无/5s中断,协方差最小特征值>0；NIS分布合理,NIS均值/95%占比/min_eig,待E03汇总,无,python run.py --stage E03
+TC-E03-03,EKF测量延迟补偿对比,处理异步迟到GNSS帧,S形+seeds 0~9,Python 3.11 venv,configs/kalman.yaml,100ms延迟,历史缓存重放优于忽略延迟,位置RMSE/NIS,待E03汇总,无,python run.py --stage E03
+TC-E04-01,1920次多工况鲁棒性矩阵测试,独立测试集综合性能评估,4轨迹×6工况×4方法×20种子,Python 3.11 venv,configs/experiment.yaml,延迟/中断/异常偏移,1920次全部执行并保留统计,RMSE/恢复时间/漂移率/耗时,待E04汇总,无,python run.py --stage E04
+TC-E04-02,异常帧预处理与门限剔除,乱序/重复/缺失/野值注入,构造异常帧+outlier_3x8m,pytest + E04,configs/kalman.yaml,乱序/重复/缺失/8m偏移,正确过滤并量化检出率与误拒率,检出率/误拒率,待E04汇总,无,python run.py --stage E04

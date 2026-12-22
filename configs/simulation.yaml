@@ -1,0 +1,43 @@
+# 仿真基础配置 (ENU坐标系: x=东, y=北, z=上; 车体坐标系: x=前, y=左, z=上)
+simulation:
+  duration_s: 60.0            # 仿真总时长 [s]，足够覆盖启动、稳态、5-10s失锁与恢复
+  truth_rate_hz: 100.0        # 真值与IMU参考更新频率 [Hz]，dt = 0.01 s
+  eval_window_start_s: 5.0    # 统一评分区间起点 [s]，避开初始收敛瞬态
+  eval_window_end_s: 60.0     # 统一评分区间终点 [s]（开区间 [5, 60)）
+  frame: "ENU"                # 世界坐标系：东-北-天 (右手系)
+  body_frame: "FLU"           # 车体坐标系：前-左-上 (右手系)
+  yaw_convention: "CCW_from_East"  # 航向角定义：从东向(x轴)逆时针为正 [rad]
+  seed_default: 0             # 默认随机种子
+
+# E01 参考轨迹参数: x(t) = 1.5*t, y(t) = 2*sin(0.35*t)
+e01_trajectory:
+  vx_const_mps: 1.5           # 东向匀速分量 [m/s]
+  y_amp_m: 2.0                # 北向正弦振幅 [m]
+  y_omega_radps: 0.35         # 北向正弦角频率 [rad/s]
+
+# 6种运动场景默认参数 (供E02/E03/E04使用)
+scenarios:
+  stationary:
+    description: "静止场景，用于验证零偏与随机游走漂移"
+    duration_s: 60.0
+  const_velocity:
+    description: "匀速直线运动"
+    speed_mps: 1.5
+    yaw_rad: 0.0
+  const_accel:
+    description: "匀加速直线运动"
+    ax_mps2: 0.25
+    initial_speed_mps: 0.0
+  circle:
+    description: "圆周运动（持续转弯，检验航向与离心加速度耦合）"
+    radius_m: 10.0
+    omega_radps: 0.2          # 线速度 v = r*omega = 2.0 m/s
+  s_curve:
+    description: "S形运动（同E01参考轨迹，变曲率连续转向）"
+    vx_const_mps: 1.5
+    y_amp_m: 2.0
+    y_omega_radps: 0.35
+  stop_and_go:
+    description: "加减速与启停（分段恒加速/匀速/减速/停车）"
+    cruise_speed_mps: 2.0
+    accel_mps2: 0.5

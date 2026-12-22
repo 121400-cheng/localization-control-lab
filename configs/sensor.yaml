@@ -1,0 +1,28 @@
+# 传感器误差模型配置
+# 说明：以下参数为离线仿真起点，不代表特定商业产品标称指标；E02/E03将开展敏感性分析。
+
+gnss:
+  rate_hz: 5.0                  # GNSS更新频率 [Hz]，常见低成本/车载GNSS 1~10 Hz，取5 Hz
+  pos_noise_std_m: 0.5          # 水平单轴位置测量噪声标准差 [m]（模拟常规差分/增强GNSS）
+  default_delay_s: 0.0          # 默认通信/解算延迟 [s]
+  delayed_case_s: 0.1           # 延迟工况时间 [s] (100 ms)
+  outage_5s_start_s: 25.0       # 5s中断起点 [s]
+  outage_5s_end_s: 30.0         # 5s中断终点 [s]（开区间 [25, 30)）
+  outage_10s_start_s: 25.0      # 10s中断起点 [s]
+  outage_10s_end_s: 35.0        # 10s中断终点 [s]（开区间 [25, 35)）
+  outlier_start_s: 25.0         # 异常偏移注入起始时刻 [s]
+  outlier_count: 3              # 连续异常测量点个数
+  outlier_offset_m: 8.0         # 异常偏移幅度 [m]
+
+imu:
+  rate_hz: 100.0                # IMU采样频率 [Hz]
+  accel_noise_std_mps2: 0.03    # 加速度计白噪声标准差 [m/s^2]（消费/工业级MEMS量级）
+  gyro_noise_std_radps: 0.002   # 陀螺仪白噪声标准差 [rad/s]（约0.11 deg/s）
+  accel_bias_mps2: [0.02, 0.02] # 加速度计固定零偏 [bx, by] [m/s^2]
+  gyro_bias_radps: 0.003        # 陀螺仪固定零偏 [bgz] [rad/s]（约0.17 deg/s）
+  accel_bias_rw_std: 0.0005     # 加速度计零偏随机游走过程噪声强度 [m/s^2 / sqrt(s)]
+  gyro_bias_rw_std: 0.0001      # 陀螺仪零偏随机游走过程噪声强度 [rad/s / sqrt(s)]
+  jitter_std_s: 0.0002          # 采样时间抖动标准差 [s]（默认0.2 ms，部分对比实验置0）
+  enable_bias_rw: true          # 是否启用零偏随机游走
+  enable_jitter: false          # 基准实验默认关闭抖动，在E02专项对比中启用
+  gravity_removed_2d: true      # 二维模型采用去重力后的平面加速度

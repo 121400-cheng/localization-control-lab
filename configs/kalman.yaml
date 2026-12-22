@@ -1,0 +1,36 @@
+# KF 与 EKF 滤波器配置
+# 说明：Q与R依据传感器白噪声参数与离散模型失配进行工程初始化，仅在开发种子(0~9)上分析，禁止在测试集(100~119)调参。
+
+cv_kf:
+  description: "常速度线性卡尔曼滤波器 (状态: [px, py, vx, vy]^T)"
+  accel_process_std_mps2: 0.6   # 过程模型白加速度标准差 [m/s^2]，覆盖典型加减速/转弯机动
+  gnss_pos_std_m: 0.5           # GNSS测量噪声标准差 [m]，与sensor.yaml一致
+  init_pos_std_m: 2.0           # 初始位置标准差 [m]
+  init_vel_std_mps: 2.0         # 初始速度标准差 [m/s]
+  nis_gate_95: 5.991            # 卡方分布自由度2、95%置信度门限
+  nis_gate_99: 9.210            # 卡方分布自由度2、99%置信度门限
+  enable_gating: false          # E03基准关闭；E04异常剔除工况显式开启
+
+ekf:
+  description: "GNSS/IMU松耦合EKF (状态: [px, py, vx, vy, yaw, bax, bay, bgz]^T)"
+  # 连续时间过程噪声强度（与IMU噪声特性匹配，含小幅裕量应对离散化/模型近似）
+  accel_noise_std_mps2: 0.05    # 加速度计噪声驱动项 [m/s^2]（略大于标称0.03以防过度自信）
+  gyro_noise_std_radps: 0.004   # 陀螺仪噪声驱动项 [rad/s]（略大于标称0.002）
+  accel_bias_rw_std: 0.001      # 加速度计零偏随机游走 [m/s^2 / sqrt(s)]
+  gyro_bias_rw_std: 0.0002      # 陀螺仪零偏随机游走 [rad/s / sqrt(s)]
+  # 测量噪声协方差 R = diag(sigma_x^2, sigma_y^2)
+  gnss_pos_std_m: 0.5           # GNSS位置标准差 [m]
+  # 初始状态协方差 P0 = diag(std^2)
+  init_pos_std_m: 1.0           # 初始位置标准差 [m]
+  init_vel_std_mps: 1.0         # 初始速度标准差 [m/s]
+  init_yaw_std_rad: 0.15        # 初始航向角标准差 [rad] (~8.6 deg)
+  init_bax_std_mps2: 0.05       # 初始ax零偏标准差 [m/s^2]
+  init_bay_std_mps2: 0.05       # 初始ay零偏标准差 [m/s^2]
+  init_bgz_std_radps: 0.01      # 初始gz零偏标准差 [rad/s]
+  # 数值与一致性保护
+  use_joseph_form: true         # 采用Joseph形式协方差更新保证对称正定性
+  min_eig_eps: 1.0e-12          # 协方差最小特征值检查阈值
+  nis_gate_95: 5.991            # chi2(df=2, p=0.95)
+  nis_gate_99: 9.210            # chi2(df=2, p=0.99)
+  outlier_gate_chi2: 13.816     # chi2(df=2, p=0.999)，E04异常值剔除门限
+  history_buffer_s: 2.0         # 延迟补偿历史状态缓存时长 [s]

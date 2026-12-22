@@ -1,0 +1,35 @@
+# 离散轨迹跟踪控制器配置（E06 闭环验证）
+status: "ACTIVE_E06"
+sim_rate_hz: 100.0              # 被控对象仿真频率 [Hz]，dt_sim = 0.01 s
+default_control_rate_hz: 50.0   # 初始控制频率 [Hz]，dt_ctrl = 0.02 s
+max_speed_mps: 3.0              # 线速度饱和上限 [m/s]
+min_speed_mps: 0.0              # 线速度饱和下限 [m/s]（正向行驶移动机器人）
+max_yaw_rate_radps: 1.8         # 角速度饱和上限 [rad/s]
+yaw_sensor_noise_std_rad: 0.01  # 公平对比组统一航向观测噪声 [rad] (~0.57 deg)
+
+# 离散 PID 路径跟踪控制器
+pid:
+  k_v: 1.0                      # 纵向位置误差比例增益 [1/s]
+  kp_lat: 0.9                   # 横向误差比例增益 [rad/(m*s)]
+  ki_lat: 0.05                  # 横向误差积分增益 [rad/(m*s^2)]
+  kd_lat: 0.15                  # 横向误差微分增益 [rad/m]
+  kp_yaw: 2.2                   # 航向角误差比例增益 [1/s]
+  ki_yaw: 0.0                   # 航向角积分增益
+  kd_yaw: 0.05                  # 航向角微分增益
+  integral_limit: 2.0           # 抗饱和积分限幅
+  deriv_alpha: 0.25             # 一阶低通微分滤波系数
+
+# Pure Pursuit 几何路径跟踪控制器
+pure_pursuit:
+  lookahead_m: 1.2              # 前视距离 [m]（按车速 ~1.5 m/s 的 0.8s 预瞄时间选取）
+  min_lookahead_m: 0.8          # 最小前视距离 [m]
+  k_v: 1.0                      # 纵向追赶速度增益 [1/s]
+
+# 基于 Frenet/车体误差模型的离散 LQR 控制器
+lqr:
+  v_ref_nom_mps: 1.5            # 线性化标称参考速度 [m/s]
+  q_ex: 2.0                     # 纵向误差权重
+  q_ey: 6.0                     # 横向误差权重（重点抑制偏航偏移）
+  q_eyaw: 3.0                   # 航向误差权重
+  r_v: 0.8                      # 线速度增量控制代价
+  r_w: 1.2                      # 角速度增量控制代价

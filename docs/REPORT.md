@@ -1,0 +1,29 @@
+# `localization-control-lab` 综合技术报告（E00–E10）
+
+> 详细分阶段报告：[FIRST_ROUND_REPORT.md](../reports/FIRST_ROUND_REPORT.md)（E00–E04）、[E05_E06_REPORT.md](../reports/E05_E06_REPORT.md)（E05–E06）、[E09_AUTO_REPORT.md](../reports/E09_AUTO_REPORT.md)（RTM 汇总）。
+> 数学推导：[MATH_DERIVATIONS.md](MATH_DERIVATIONS.md)｜失败分析：[FAILURE_ANALYSIS.md](FAILURE_ANALYSIS.md)｜面试总册：[INTERVIEW.md](INTERVIEW.md)。
+
+## 1. 各阶段核心结论汇总
+
+| 阶段 | 实验类型 | 状态 | 核心量化结果 |
+|---|---|---|---|
+| E00 | 环境审计与规范 | PASS | Python 3.11 venv 就绪；C++/Eigen/MATLAB R2021b 缺失标记 `BLOCKED` |
+| E01 | 合成离线仿真 | PASS | A=`0.730246 m`、B=`0.776080 m`、C=`1.666479 m`、D=`1.723506 m`（偏差 `< 5e-5 m`） |
+| E02 | 合成离线仿真 | PASS | 6 场景纯 IMU 60s 漂移：静止 `50.01 m`、S 形 `47.48 m`、圆周 `8.10 m` |
+| E03 | 合成离线仿真 | PASS | 手写 8 维 EKF 雅可比误差 `7.484e-10`；S 形 RMSE `0.2195 m`（NIS `1.9858`）；100ms 延迟补偿 `0.2584 → 0.2254 m` |
+| E04 | 合成离线仿真 | PASS | **1920/1920** 独立测试运行；EKF `outlier_3x8m` `0.2227 m`（100% 检出率）；保留 `CV-KF` 门限锁死发散（`62.30 m`） |
+| E05 | 系统辨识仿真 | PASS | 纯延迟精确命中；拆分四类延迟；`ARX(1,4,15)` 一步 FIT `97.79%` / 自由滚动 `54.35%` |
+| E06 | 真闭环控制仿真 | PASS | 证实 `cv_kf` 定位更优 (`0.689 vs 0.775 m`) 但真闭环跟踪更差 (`0.643 vs 0.281 m`)；EKF 补偿 `200ms` 延迟 `0.370 → 0.218 m` |
+| E07 | **公开实测数据 (NCLT)** | PASS | `2012-01-08` 双独立窗口（含三维姿态重力补偿，未用整段轨迹拟合）；`winB`: raw `4.90 m` / KF `5.85 m` / EKF `6.21 m`；`winA`: 实测复现 EKF 固定门限锁死（`232/462` 拒收致发散 `241.51 m`） |
+| E08 | 跨平台工程对照 | **BLOCKED** | 已提供 C++17/Eigen、MATLAB/Simulink 代码及 Python 金标准；本机无对应工具链，未伪造编译/运行结果 |
+| E09 | 自动化评价平台 | PASS | 需求追踪矩阵 RTM `10 PASS / 1 BLOCKED`；自动输出 CSV/JSON/MD |
+| E10 | GitHub 交付准备 | PASS | README、CI (`ci.yml`)、文档、隐私/大文件审计与本地 Git 提交就绪 |
+
+## 2. E07 NCLT 公开实测数据专项分析（含真实门限锁死案例）
+
+- **数据来源**：密歇根大学 NCLT 数据集 `2012-01-08` 轻量传感器包（`gps.csv`, `ms25.csv`, `groundtruth_2012-01-08.csv`；原始文件仅保存在 `.gitignore` 忽略的 `data/raw/nclt/` 中，不上传 GitHub）。
+- **坐标系与重力补偿校验**：`winA` 原始 `mean(az) = -9.7916 m/s²` → 补偿后 `mean(ax_FLU) = -0.1524 m/s²`, `mean(ay_FLU) = +0.1241 m/s²`；`winB` 原始 `mean(az) = -9.7928 m/s²` → 补偿后 `mean(ax_FLU) = -0.0147 m/s²`, `mean(ay_FLU) = -0.0461 m/s²`。
+- **真值不确定性声明**：`groundtruth_2012-01-08.csv` 为离线激光 SLAM + RTK/GPS 融合平滑轨迹，非绝对零误差真值。
+- **关键实测发现**：在 `winA_300_420s` 上，固定门限 `chi2(2, 0.9999)=18.42` 的 EKF 因实测多径/外参/振动残差连续拒收了 **`232 / 462`** 帧真实 GPS 数据，导致 **门限锁死发散 (`241.51 m`, 末端 `675.09 m`)**。这与 E04 仿真中 `CV-KF` 的锁死机制完全同源，证明了实机工程中**必须配备“连续拒收软重初始化 / 协方差膨胀”保护逻辑**。
+
+![E07 NCLT 真实回放](../reports/figures/E07/e07_nclt_replay.png)
