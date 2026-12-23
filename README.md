@@ -3,6 +3,7 @@
 **面向移动机器人的 GNSS/IMU 融合定位、系统辨识与离散闭环控制研究平台**
 
 [![CI](https://github.com/121400-cheng/localization-control-lab/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 这是一个从零搭建的端到端机器人定位与控制离线研究项目，围绕 **“传感器误差建模 → 手写状态估计 → 动态特性辨识 → 真闭环轨迹跟踪 → 公开数据集验证 → 自动化测试”** 构建了完整的、可复现的实验链路。
 
@@ -32,6 +33,33 @@
 | **E06 延迟闭环** | 200ms GNSS 延迟下的闭环轨迹跟踪 | 忽略延迟 `0.370 m` → 历史回滚重放补偿 **`0.218 m`**（降低 **41.1%**） |
 | **E07 / E07_ext 实测** | NCLT `2012-01-08` & `2012-01-15` 跨日期回放 | 跨日期 `winD` `ekf 2.91 m`（优于 `cv_kf 3.44 m`）；`winA` 防锁死将 EKF 从 `241.51 m` 压至 **`10.42 m`** (-95.7%)；模拟 5s 失锁全部恢复 |
 | **E08 跨平台校验** | MATLAB R2021b + Simulink 逐周期比对 | **LQR `|K|=1.323e-13`**、**PID `|dv|=0`**、**EKF 1000步 `max|dx|=1.776e-15`**、**Simulink 2000步 `max_pos_err=2.083e-12 m`** (`PASS`) |
+
+---
+
+## 关键实验图览
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="reports/figures/E03/e03_outage5s_comparison.png" alt="E03 5s GNSS中断融合对比" width="100%"/>
+      <br/><sub><b>E03</b>：5s GNSS 中断下 GNSS Only / CV-KF / EKF 轨迹与误差对比</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="reports/figures/E04/e04_heatmap_rmse.png" alt="E04 1920次多工况性能热力图" width="100%"/>
+      <br/><sub><b>E04</b>：1920 次独立测试集多工况平均 RMSE 热力图</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="reports/figures/E06/e06_group1_feedback_closedloop.png" alt="E06 真闭环跟踪对比" width="100%"/>
+      <br/><sub><b>E06</b>：不同定位反馈方式下的真实单轮车闭环跟踪误差</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="reports/figures/E08/e08_simulink_vs_python.png" alt="E08 Simulink 与 Python 一致性校验" width="100%"/>
+      <br/><sub><b>E08</b>：Simulink vs Python 真闭环逐周期误差（最大 2.08e-12 m）</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -83,7 +111,9 @@ python run.py --stage E09   # 汇总报告与需求追踪矩阵 (RTM)
 - 第一阶段报告（E00–E04）：[reports/FIRST_ROUND_REPORT.md](reports/FIRST_ROUND_REPORT.md)
 - 第二阶段报告（E05–E06）：[reports/E05_E06_REPORT.md](reports/E05_E06_REPORT.md)
 - 故障与边界案例分析：[docs/FAILURE_ANALYSIS.md](docs/FAILURE_ANALYSIS.md)
+- 自动化验收汇总（RTM）：[reports/E09_AUTO_REPORT.md](reports/E09_AUTO_REPORT.md)
 - 评价指标定义：[docs/METRICS.md](docs/METRICS.md)
+- 开源协议：[MIT License](LICENSE)
 
 ---
 
