@@ -1,6 +1,6 @@
 # E09 自动化汇总评价报告
 
-- 需求追踪矩阵总计：**14** 项（`PASS`: **13**，`BLOCKED`: **1**）
+- 需求追踪矩阵总计：**15** 项（`PASS`: **14**，`BLOCKED`: **0**）
 - 已归档阶段：`E01, E02, E03, E04, E05, E06, E07, E08`
 - 异常帧注入自检：`missing_dropped=1`, `duplicate_dropped=1`, `out_of_order_seen=1`, `kept=3`
 
@@ -19,6 +19,7 @@
 | REQ-08 | E07 | NCLT公开真实数据集验证(2012-01-08) | TC-E07-01 | 双窗口真实回放RMSE | `python run.py --stage E07` | **PASS** |
 | REQ-08b | E07_ext | NCLT跨日期(01-08&01-15)与防锁死验证 | TC-E07-02 | winA 241.51->10.42m / 跨日期0拒收 | `python experiments/E07/run_e07_extended.py` | **PASS** |
 | REQ-09a | E08 | MATLAB R2021b与Simulink数值一致性 | TC-E08-01 | EKF<1e-14 / Simulink<1e-11 | `matlab -batch discrete_controllers_verify;build_closed_loop_model` | **PASS** |
-| REQ-09b | E08 | C++17/Eigen工程实现与编译比对 | TC-E08-02 | 状态误差<1e-9 | `cmake --build cpp/build` | **BLOCKED** |
+| REQ-09b | E08 | C++17/Eigen工程实现与CI编译比对 | TC-E08-02 | 状态误差<1e-9 | `cmake --build cpp/build && ./cpp/build/ekf_check` | **PENDING_CI** |
 | REQ-10 | E09 | 标准化自动化测试与报告生成平台 | TC-E09-01 | CSV/JSON/MD自动输出 | `python run.py --stage E09` | **PASS** |
 | REQ-11 | E10 | GitHub交付、CI与面试验收材料 | TC-E10-01 | CI通过+文档完整+本地提交 | `pytest -v` | **PASS** |
+| REQ-12 | E11 | Huber/自适应R/轮速NHC/KVH进阶定位验证 | TC-E11-01 | winB 2.81m优于rawGPS / 15s失锁末端10.18m | `python experiments/E11/run_e11_nclt_advanced.py` | **PASS** |

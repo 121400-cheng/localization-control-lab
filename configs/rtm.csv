@@ -10,6 +10,7 @@ REQ-07,E06,二维单轮车离散控制器与真闭环验证,TC-E06-01,三类误�
 REQ-08,E07,NCLT公开真实数据集验证(2012-01-08),TC-E07-01,双窗口真实回放RMSE,python run.py --stage E07,PASS,out/E07/e07_nclt_summary.csv
 REQ-08b,E07_ext,NCLT跨日期(01-08&01-15)与防锁死验证,TC-E07-02,winA 241.51->10.42m / 跨日期0拒收,python experiments/E07/run_e07_extended.py,PASS,out/E07_ext/e07_cross_date_summary.csv
 REQ-09a,E08,MATLAB R2021b与Simulink数值一致性,TC-E08-01,EKF<1e-14 / Simulink<1e-11,matlab -batch discrete_controllers_verify;build_closed_loop_model,PASS,out/E08/matlab_consistency_report.json
-REQ-09b,E08,C++17/Eigen工程实现与编译比对,TC-E08-02,状态误差<1e-9,cmake --build cpp/build,BLOCKED,代码已就绪且修复M_PI并补充延迟补偿，本机无编译器/Eigen
+REQ-09b,E08,C++17/Eigen工程实现与CI编译比对,TC-E08-02,状态误差<1e-9,cmake --build cpp/build && ./cpp/build/ekf_check,PENDING_CI,已配置GitHub Actions ubuntu-latest自动安装Eigen3并编译比对
 REQ-10,E09,标准化自动化测试与报告生成平台,TC-E09-01,CSV/JSON/MD自动输出,python run.py --stage E09,PASS,reports/E09_AUTO_REPORT.md
 REQ-11,E10,GitHub交付、CI与面试验收材料,TC-E10-01,CI通过+文档完整+本地提交,pytest -v,PASS,.github/workflows/ci.yml
+REQ-12,E11,Huber/自适应R/轮速NHC/KVH进阶定位验证,TC-E11-01,winB 2.81m优于rawGPS / 15s失锁末端10.18m,python experiments/E11/run_e11_nclt_advanced.py,PASS,out/E11/e11_nclt_fusion_summary.csv

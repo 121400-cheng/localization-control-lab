@@ -22,3 +22,5 @@
 | E08-MAT | `matlab -batch "discrete_controllers_verify(); build_closed_loop_model();"` | PASS | ~45s | 修正 E00 漏检 D 盘 MATLAB R2021b；LQR `|K|=1.323e-13`、PID `|dv|=0`、EKF 1000步 `max|dx|=1.776e-15`；Simulink 2000步真闭环 `max_pos_err=2.083e-12 m` |
 | E04_fix | `python experiments/E04_fix/run_e04_antilockout.py` | PASS | ~25s | 防门限锁死软重初始化 (`N=5`) 将 `CV-KF` 圆周从 `62.30 m` 压至 **`1.65 m`** (-97.4%)，启停从 `7.30 m` 压至 **`1.28 m`** (-82.5%)，`EKF` 零退化 |
 | E07_ext | `python experiments/E07/run_e07_extended.py` | PASS | ~35s | 新增 NCLT `2012-01-15` 跨日期验证（`winC`/`winD` 均为 `0` 拒收）；`2012-01-08 winA` 防锁死将 EKF 从 `241.51 m` 压至 **`10.42 m`** (-95.7%)；模拟 5s 失锁全部恢复 |
+| E11 | `python experiments/E11/run_e11_nclt_advanced.py` | PASS | ~63s | 修复 `kvh.csv` 重复时间戳与符号（`corr=-0.70`）；`winB` **`huber_adaptive_wheel_nhc = 2.81 m`**（较 `raw_gps 4.90 m` 降 **42.7%**）；`winC` 15s 实测失锁末端 **`10.18 m`**（较无轮速 `31.46 m` 降 **67.6%**） |
+| TEST3 | `python -m pytest -v` | PASS | 0.91s | 新增 `tests/test_e11_robust.py`（修复 Huber 迭代残差回弹），全量 **17/17 passed** |

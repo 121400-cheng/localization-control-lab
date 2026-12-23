@@ -32,7 +32,8 @@
 | **E06 真闭环控制** | 固定 `LQR 50Hz` 对比定位反馈方式 | `EKF` 实现最佳综合表现：真实跟踪 RMSE **`0.206 m`**、角速度变化率 **`2.14 rad/s²`**；对比 `cv_kf`（`0.643 m`）与 `gnss_only`（`0.281 m`, `8.03 rad/s²`） |
 | **E06 延迟闭环** | 200ms GNSS 延迟下的闭环轨迹跟踪 | 忽略延迟 `0.370 m` → 历史回滚重放补偿 **`0.218 m`**（降低 **41.1%**） |
 | **E07 / E07_ext 实测** | NCLT `2012-01-08` & `2012-01-15` 跨日期回放 | 跨日期 `winD` `ekf 2.91 m`（优于 `cv_kf 3.44 m`）；`winA` 防锁死将 EKF 从 `241.51 m` 压至 **`10.42 m`** (-95.7%)；模拟 5s 失锁全部恢复 |
-| **E08 跨平台校验** | MATLAB R2021b + Simulink 逐周期比对 | **LQR `|K|=1.323e-13`**、**PID `|dv|=0`**、**EKF 1000步 `max|dx|=1.776e-15`**、**Simulink 2000步 `max_pos_err=2.083e-12 m`** (`PASS`) |
+| **E08 跨平台校验** | MATLAB R2021b + Simulink + CI C++17/Eigen | **LQR `|K|=1.323e-13`**、**EKF `max|dx|=1.776e-15`**、**Simulink `2.083e-12 m`** (`PASS`)；C++17/Eigen 已接入 GitHub Actions 云端自动编译校验 |
+| **E11 鲁棒/轮速融合** | Huber IRLS + 自适应 `R` + 轮速/NHC + KVH | NCLT `winB` RMSE **`2.81 m`**（较 `raw_gps 4.90 m` 降低 **42.7%**）；15s 实测失锁末端误差 **`10.18 m`**（较无轮速 `31.46 m` 降低 **67.6%**） |
 
 ---
 
@@ -78,7 +79,7 @@ src/
   evaluation/          统一指标计算 (RMSE / P95 / 漂移 / 恢复时间 / NIS)
 experiments/E01..E09/  分阶段可复现实验脚本与自动化评价平台
 cpp/ matlab/ simulink/ C++17/Eigen 与 MATLAB/Simulink 跨平台对照代码
-tests/                 pytest 自动化回归测试 (14 项全部通过)
+tests/                 pytest 自动化回归测试 (17 项全部通过)
 docs/ reports/         中文技术报告、数学推导、失败案例分析与面试复盘
 ```
 
@@ -123,5 +124,5 @@ python run.py --stage E09   # 汇总报告与需求追踪矩阵 (RTM)
 
 - **算法演进**：已在 `CV-KF` 与 `EKF` 中实现可选的连续拒收软重初始化机制（见 `E04_fix` 与 `E07_ext`），后续可进一步探索自适应 $Q/R$ 创新协方差匹配与 Huber/Cauchy 鲁棒核函数。
 - **模型升级**：从二维 8 维 EKF 扩展至三维 15 维 ESKF，显式建模天线杆臂外参、轮胎滑移与执行器动态特性。
-- **跨平台验证**：**MATLAB R2021b 与 Simulink** 已完成全量逐周期数值一致性核对（误差达 `1e-12 ~ 1e-15`）；`cpp/`（C++17 + Eigen）代码已完成 `M_PI` 可移植性修复与延迟补偿移植，后续可在配备 GCC/MSVC 与 Eigen 的环境中完成实机编译与实时性基准测试。
+- **跨平台验证**：**MATLAB R2021b 与 Simulink** 已完成全量逐周期数值一致性核对（误差 `1e-12 ~ 1e-15`）；`cpp/`（C++17 + Eigen）已接入 [GitHub Actions CI](.github/workflows/ci.yml) 的 `ubuntu-latest` 自动安装 `Eigen3`、编译并执行逐周期一致性比对。
 - **实测与真机扩展**：计划补充更多 NCLT 日期与 KITTI/EuRoC 数据集交叉验证，并结合硬件时间同步（PPS/PTP）开展真机闭环测试。
