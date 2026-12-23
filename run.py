@@ -25,7 +25,7 @@ def main() -> None:
         "--stage",
         type=str,
         required=True,
-        choices=["E01", "E02", "E03", "E04", "E05", "E06", "E07", "E08", "E09", "all-sim"],
+        choices=["E01", "E02", "E03", "E04", "E04_fix", "E05", "E06", "E07", "E07_ext", "E08", "E09", "E11", "E12", "all-sim"],
         help="要运行的实验阶段",
     )
     args = parser.parse_args()
@@ -42,6 +42,9 @@ def main() -> None:
     if args.stage in ("E04", "all-sim"):
         from experiments.E04.run_e04 import run_e04
         run_e04()
+    if args.stage == "E04_fix":
+        from experiments.E04_fix.run_e04_antilockout import run_e04_antilockout
+        run_e04_antilockout()
     if args.stage in ("E05", "all-sim"):
         from experiments.E05.run_e05 import run_e05
         run_e05()
@@ -51,12 +54,21 @@ def main() -> None:
     if args.stage == "E07":
         from experiments.E07.run_e07 import run_e07
         run_e07()
+    if args.stage == "E07_ext":
+        from experiments.E07.run_e07_extended import run_e07_extended
+        run_e07_extended()
     if args.stage == "E08":
         from experiments.E08.check_consistency import run_e08
         run_e08()
     if args.stage == "E09":
         from experiments.E09.run_e09 import run_e09
         run_e09()
+    if args.stage == "E11":
+        from experiments.E11.run_e11_nclt_advanced import run_e11
+        run_e11()
+    if args.stage == "E12":
+        from experiments.E12.run_e12_fault_closed_loop_mpc import run_e12
+        run_e12()
 
 
 if __name__ == "__main__":

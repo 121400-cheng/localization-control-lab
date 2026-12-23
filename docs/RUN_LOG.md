@@ -24,3 +24,6 @@
 | E07_ext | `python experiments/E07/run_e07_extended.py` | PASS | ~35s | 新增 NCLT `2012-01-15` 跨日期验证（`winC`/`winD` 均为 `0` 拒收）；`2012-01-08 winA` 防锁死将 EKF 从 `241.51 m` 压至 **`10.42 m`** (-95.7%)；模拟 5s 失锁全部恢复 |
 | E11 | `python experiments/E11/run_e11_nclt_advanced.py` | PASS | ~63s | 修复 `kvh.csv` 重复时间戳与符号（`corr=-0.70`）；`winB` **`huber_adaptive_wheel_nhc = 2.81 m`**（较 `raw_gps 4.90 m` 降 **42.7%**）；`winC` 15s 实测失锁末端 **`10.18 m`**（较无轮速 `31.46 m` 降 **67.6%**） |
 | TEST3 | `python -m pytest -v` | PASS | 0.91s | 新增 `tests/test_e11_robust.py`（修复 Huber 迭代残差回弹），全量 **17/17 passed** |
+| E08-CI | GitHub Actions `cpp-eigen-consistency` (Run `51216749584`) | PASS | ~40s | `ubuntu-latest` 自动安装 `g++/cmake/libeigen3-dev` 编译运行 `ekf_check` 一次通过（状态误差 `<1e-9`，协方差迹 `<1e-10`） |
+| E12 | `python run.py --stage E12` | PASS | ~9m | 故障闭环 + 离散 LTV-MPC（单测捕获并修复误差系 `-B` 符号）；`huber_wheel_nhc_ekf` 将 10s 失锁走廊越界率从 `40%` 压至 **`0%`**，复合故障从 `100%` 压至 **`10%`**；MPC 角速度变化率较 LQR 降 **83.6%**（`0%` 饱和，单步 `1.02 ms`） |
+| TEST4 | `python -m pytest -v` | PASS | 1.38s | 新增 `tests/test_e12_mpc.py`，全量 **19/19 passed** |
