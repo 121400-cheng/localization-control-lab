@@ -27,3 +27,5 @@
 | E08-CI | GitHub Actions `cpp-eigen-consistency` (Run `51216749584`) | PASS | ~40s | `ubuntu-latest` 自动安装 `g++/cmake/libeigen3-dev` 编译运行 `ekf_check` 一次通过（状态误差 `<1e-9`，协方差迹 `<1e-10`） |
 | E12 | `python run.py --stage E12` | PASS | ~9m | 故障闭环 + 离散 LTV-MPC（单测捕获并修复误差系 `-B` 符号）；`huber_wheel_nhc_ekf` 将 10s 失锁走廊越界率从 `40%` 压至 **`0%`**，复合故障从 `100%` 压至 **`10%`**；MPC 角速度变化率较 LQR 降 **83.6%**（`0%` 饱和，单步 `1.02 ms`） |
 | TEST4 | `python -m pytest -v` | PASS | 1.38s | 新增 `tests/test_e12_mpc.py`，全量 **19/19 passed** |
+| E13 | `python run.py --stage E13` | PASS | ~95s | 独立手写 **15 维 3D-ESKF**（含 $SO(3)$ 右雅可比 $J_r$，三项流形雅可比误差 `1.6e-10~2.2e-10`）；三维坡道杆臂补偿 `1.05→0.36 m`，加 3D 轮速/NHC 后 10s 失锁末端仅 `0.27 m`；**真实 NCLT 完全移除外部姿态真值外援**，`winB` (`3.45 vs 4.90 m`) 与 `winC` (`5.84 vs 6.41 m`) 均击败 `raw_gps`，在线自估计 Roll/Pitch 精度 **`1.17°~3.25°`** |
+| TEST5 | `python -m pytest -v` | PASS | 1.39s | 新增 `tests/test_e13_eskf3d.py`，全量 **22/22 passed** |

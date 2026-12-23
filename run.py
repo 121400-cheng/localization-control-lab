@@ -25,7 +25,7 @@ def main() -> None:
         "--stage",
         type=str,
         required=True,
-        choices=["E01", "E02", "E03", "E04", "E04_fix", "E05", "E06", "E07", "E07_ext", "E08", "E09", "E11", "E12", "all-sim"],
+        choices=["E01", "E02", "E03", "E04", "E04_fix", "E05", "E06", "E07", "E07_ext", "E08", "E09", "E11", "E12", "E13", "all-sim"],
         help="要运行的实验阶段",
     )
     args = parser.parse_args()
@@ -69,6 +69,9 @@ def main() -> None:
     if args.stage == "E12":
         from experiments.E12.run_e12_fault_closed_loop_mpc import run_e12
         run_e12()
+    if args.stage == "E13":
+        from experiments.E13.run_e13_eskf3d import run_e13
+        run_e13()
 
 
 if __name__ == "__main__":

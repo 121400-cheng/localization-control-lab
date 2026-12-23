@@ -11,11 +11,11 @@
 
 ## 项目亮点
 
-- **独立手写核心算法**：不依赖现成滤波库，从零实现常速度 KF、8 维 GNSS/IMU 松耦合 EKF（Joseph 形式协方差更新、NIS 创新检验、卡方门限剔除、基于历史状态缓存回滚重放的延迟补偿），解析雅可比矩阵通过中心差分校验（最大误差 **`7.484e-10`**）。
+- **独立手写核心算法**：不依赖现成滤波库，从零实现常速度 KF、2D 8 维松耦合 EKF 与 **3D 15 维误差状态卡尔曼滤波（ESKF，含四元数右乘切空间更新、$SO(3)$ 右雅可比 $J_r$、天线杆臂外参补偿 $\mathbf{l}^b$、三维轮速/NHC、Huber 鲁棒核、Joseph 更新及历史回滚重放延迟补偿）**，解析雅可比全部通过中心差分校验（误差 **`1.6e-10 ~ 7.5e-10`**）。
 - **大规模严格隔离评测**：完成 **1920 次**独立测试集鲁棒性矩阵实验（4 方法 × 4 轨迹 × 6 工况 × 20 种子，配对噪声、开发/测试集严格隔离），完整保留异常样本并定位典型失效机理。
 - **揭示定位-控制耦合规律**：在独立推动的单轮车真闭环仿真中，定量证实了 **“定位 RMSE 降低并不等价于闭环控制变好”**——低频滤波相位滞后会直接恶化轨迹跟踪精度，而融合高频 IMU 预测的 EKF 与延迟补偿可兼顾低误差与平滑控制。
 - **公开实测数据闭环验证**：基于密歇根大学 **NCLT (`2012-01-08`)** 真实传感器数据完成微秒时间戳校验、WGS84→ENU 坐标转换、NED/FRD→ENU/FLU 转换及三维姿态重力补偿回放。
-- **工程化与可复现体系**：统一 CLI 入口、YAML 参数配置、19 项 `pytest` 单元测试、需求追踪矩阵 (**16/16 PASS**)、GitHub Actions CI，以及 **Python / MATLAB R2021b / Simulink / C++17+Eigen 四端实机验证通过**的跨语言数值一致性体系。
+- **工程化与可复现体系**：统一 CLI 入口、YAML 参数配置、22 项 `pytest` 单元测试、需求追踪矩阵 (**17/17 PASS**)、GitHub Actions CI，以及 **Python / MATLAB R2021b / Simulink / C++17+Eigen 四端实机验证通过**的跨语言数值一致性体系。
 
 ---
 
@@ -35,6 +35,7 @@
 | **E08 跨平台校验** | Python / MATLAB / Simulink / C++17+Eigen | **MATLAB EKF `1.776e-15`**、**Simulink `2.083e-12 m`**、**C++17/Eigen CI 实机编译比对 `< 1e-9`**（四端全 **`PASS`**） |
 | **E11 鲁棒/轮速融合** | Huber IRLS + 自适应 `R` + 轮速/NHC + KVH | NCLT `winB` RMSE **`2.81 m`**（较 `raw_gps 4.90 m` 降低 **42.7%**）；15s 实测失锁末端误差 **`10.18 m`**（较无轮速 `31.46 m` 降低 **67.6%**） |
 | **E12 故障闭环 & MPC** | 离散 LTV-MPC + 失锁/野值/复合故障闭环 | `huber_wheel_nhc_ekf` 将 10s 失锁走廊越界率从 `40%` 压至 **`0%`**，复合故障跟踪 RMSE 从 `2.25 m` 降至 **`0.405 m`**；`LTV-MPC` 角速度变化率较 `LQR` 降低 **83.6%**（`0%` 饱和，单步 **`1.02 ms`**） |
+| **E13 三维 15 维 ESKF** | 免外部姿态真值 + 天线杆臂补偿 + 3D NHC | $SO(3)$ 雅可比误差 **`~2e-10`**；坡道杆臂补偿 `1.05 → 0.36 m`（+3D NHC **`0.13 m`**）；**NCLT 彻底脱离外部 `roll/pitch`**，较无外援 2D-EKF 降低 **61%–71%**，`winB` (**`3.45 m`**) 与 `winC` (**`5.84 m`**) 均胜原始 GPS，在线自估计横滚/俯仰 **`1.17°~3.25°`** |
 
 ---
 
@@ -73,14 +74,14 @@ src/
   simulation/          ENU/FLU 二维轨迹生成与精确圆弧离散 Unicycle 被控对象
   sensors/             GNSS (配对噪声/延迟/中断/野值) 与 IMU 误差模型
   preprocessing/       时间戳乱序重排、重复帧与缺失值清洗
-  estimation/          GNSS ZOH、CV-KF 与 8 维松耦合 EKF (回滚重放延迟补偿)
+  estimation/          GNSS ZOH、CV-KF、8维鲁棒自适应 EKF 与 3D 15维 ESKF (含杆臂与3D NHC)
   identification/      纯延迟 / FOPDT / ARX / FIR 系统辨识与残差诊断
   control/             离散 PID、Pure Pursuit、LQR 与带预瞄走廊约束的 LTV-MPC
-  datasets/            NCLT 公开数据集读取、ENU/NED 转换与三维重力补偿
+  datasets/            NCLT 公开数据集读取、ENU/NED 转换与三维姿态评估
   evaluation/          统一指标计算 (RMSE / P95 / 漂移 / 恢复时间 / NIS)
-experiments/E01..E12/  分阶段可复现实验脚本与自动化评价平台
+experiments/E01..E13/  分阶段可复现实验脚本与自动化评价平台
 cpp/ matlab/ simulink/ C++17/Eigen 与 MATLAB/Simulink 跨平台对照代码
-tests/                 pytest 自动化回归测试 (19 项全部通过)
+tests/                 pytest 自动化回归测试 (22 项全部通过)
 docs/ reports/         中文技术报告、数学推导、失败案例分析与面试复盘
 ```
 
@@ -101,6 +102,7 @@ python run.py --stage E05   # 定位系统动态特性与延迟辨识
 python run.py --stage E06   # 离散控制器与真闭环验证
 python run.py --stage E11   # NCLT 鲁棒/自适应/轮速NHC/KVH 进阶融合
 python run.py --stage E12   # 故障工况闭环 + 离散 LTV-MPC 验证
+python run.py --stage E13   # 3D 15维 ESKF + 杆臂补偿 + 免外部姿态 NCLT 验证
 python run.py --stage E09   # 汇总报告与需求追踪矩阵 (RTM)
 ```
 
@@ -123,9 +125,9 @@ python run.py --stage E09   # 汇总报告与需求追踪矩阵 (RTM)
 
 ## 当前工程边界与后续演进
 
-本项目现阶段聚焦于 **二维离线仿真、离散闭环验证与公开数据回放**，并已为后续工程化落地预留接口：
+本项目现阶段已覆盖 **二维/三维状态估计（8 维 EKF → 15 维 ESKF）、系统动态辨识、离散闭环控制（PID / Pure Pursuit / LQR / LTV-MPC）与 NCLT 公开实测数据回放**，后续可继续向以下方向演进：
 
-- **算法演进**：已在 `CV-KF` 与 `EKF` 中实现可选的连续拒收软重初始化机制（见 `E04_fix` 与 `E07_ext`），后续可进一步探索自适应 $Q/R$ 创新协方差匹配与 Huber/Cauchy 鲁棒核函数。
-- **模型升级**：从二维 8 维 EKF 扩展至三维 15 维 ESKF，显式建模天线杆臂外参、轮胎滑移与执行器动态特性。
+- **可观测性与平滑后端**：开展分段线性化可观测性矩阵奇异值定量分析，并扩展 RTS 固定区间平滑与滑动窗口因子图优化（IMU 预积分）。
+- **三维动力学闭环**：补充轮胎滑移与执行器二阶动态特性，将 15 维 3D-ESKF 与三维坡道 MPC 进一步闭合联调。
 - **跨平台验证**：**Python、MATLAB R2021b、Simulink 与 C++17/Eigen（GitHub Actions `ubuntu-latest`）四端数值一致性已全部通过校验**（误差 `1e-10 ~ 1e-15`）。
 - **实测与真机扩展**：计划补充更多 NCLT 日期与 KITTI/EuRoC 数据集交叉验证，并结合硬件时间同步（PPS/PTP）开展真机闭环测试。

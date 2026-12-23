@@ -1,6 +1,6 @@
 # E09 自动化汇总评价报告
 
-- 需求追踪矩阵总计：**16** 项（`PASS`: **16**，`BLOCKED`: **0**）
+- 需求追踪矩阵总计：**17** 项（`PASS`: **17**，`BLOCKED`: **0**）
 - 已归档阶段：`E01, E02, E03, E04, E05, E06, E07, E08`
 - 异常帧注入自检：`missing_dropped=1`, `duplicate_dropped=1`, `out_of_order_seen=1`, `kept=3`
 
@@ -24,3 +24,4 @@
 | REQ-11 | E10 | GitHub交付、CI与面试验收材料 | TC-E10-01 | CI通过+文档完整+本地提交 | `pytest -v` | **PASS** |
 | REQ-12 | E11 | Huber/自适应R/轮速NHC/KVH进阶定位验证 | TC-E11-01 | winB 2.81m优于rawGPS / 15s失锁末端10.18m | `python run.py --stage E11` | **PASS** |
 | REQ-13 | E12 | 故障工况定位-控制联合闭环与离散LTV-MPC | TC-E12-01 | 10s失锁越界率40%->0% / MPC抖动降83.6% / 单步1.02ms | `python run.py --stage E12` | **PASS** |
+| REQ-14 | E13 | 三维15维ESKF+杆臂补偿+免外部姿态NCLT实测 | TC-E13-01 | SO(3)雅可比~2e-10 / 坡道0.11m / NCLT自估计姿态1.2~3.3deg且winB&winC胜rawGPS | `python run.py --stage E13` | **PASS** |
