@@ -17,9 +17,9 @@
 | PyYAML | 必需 | `6.0.5` | PASS | pip 安装完成 |
 | PyProj | 必需 | `3.7.2` | PASS | 为后续 E08 公开实测数据经纬度转 ENU 预留 |
 | Pytest | 必需 | `9.2.0` | PASS | 单元测试框架就绪 |
-| C++ 编译器 (`g++`/`clang++`/`cl`/`cmake`) | 后续阶段 | 未在 PATH 或标准安装路径中检测到 | **BLOCKED** | 需安装 MinGW-w64 或 Visual Studio Build Tools 后执行 `cpp/` 工程实现 |
+| C++ 编译器 (`g++`/`clang++`/`cl`/`cmake`) | 后续阶段 | 未在 PATH 或标准安装路径中检测到 | **BLOCKED** | 需安装 MinGW-w64 或 Visual Studio Build Tools 后执行 `cpp/` 实机编译 |
 | Eigen | 后续阶段 | 未在标准路径中检测到 | **BLOCKED** | 依赖 C++ 工具链及头文件库 |
-| MATLAB R2021b & Simulink | 后续阶段 | 未检测到 `C:\Program Files\MATLAB\R2021b\bin\matlab.exe` | **BLOCKED** | 第一轮 E00~E04 全部以 Python 离线仿真完成，MATLAB/Simulink 阶段标记阻塞 |
+| MATLAB R2021b & Simulink | 跨平台验证 | `9.11.0.1769968 (R2021b)` (`D:\Program Files\MATLAB\R2021b\bin\matlab.exe`) | **PASS** | E00 初检漏扫 `D:\Program Files\MATLAB\`；现已补跑 E08 数值一致性与 Simulink 真闭环验证（含 Control System / Simulink / Navigation / Robotics / System Identification 等工具箱） |
 
 ## 2. 独立虚拟环境创建与启动命令
 

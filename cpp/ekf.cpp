@@ -1,6 +1,9 @@
 #include "ekf.hpp"
 
 #include <Eigen/Eigenvalues>
+#include <algorithm>
+#include <cmath>
+#include <vector>
 
 namespace lcl {
 
@@ -34,6 +37,9 @@ void GNSSIMUEKF::initialize(
     double bgz0) {
     x_ << p0.x(), p0.y(), v0.x(), v0.y(), wrap_angle(yaw0), bax0, bay0, bgz0;
     current_time_ = t0;
+    consecutive_rejects_ = 0;
+    history_.clear();
+    history_.push_back(HistoryEntry{current_time_, x_, P_, Eigen::Vector3d::Zero(), 0.0, false});
 }
 
 GNSSIMUEKF::Vec8 GNSSIMUEKF::state_transition(const Vec8& x, const Eigen::Vector3d& u, double dt) {
@@ -136,41 +142,116 @@ double GNSSIMUEKF::ensure_psd(Mat8& P) const {
     return min_eig;
 }
 
-void GNSSIMUEKF::predict(const Eigen::Vector3d& u, double dt) {
-    const Mat8 F = jacobian_F(x_, u, dt);
-    const Mat8 Q = process_noise_Q(x_, dt);
-    x_ = state_transition(x_, u, dt);
-    P_ = F * P_ * F.transpose() + Q;
-    ensure_psd(P_);
-    current_time_ += dt;
+void GNSSIMUEKF::predict_pair(Vec8& x, Mat8& P, const Eigen::Vector3d& u, double dt) const {
+    const Mat8 F = jacobian_F(x, u, dt);
+    const Mat8 Q = process_noise_Q(x, dt);
+    x = state_transition(x, u, dt);
+    P = F * P * F.transpose() + Q;
+    ensure_psd(P);
 }
 
-UpdateInfo GNSSIMUEKF::update(const Eigen::Vector2d& z) {
+void GNSSIMUEKF::predict(const Eigen::Vector3d& u, double dt, bool record_history) {
+    predict_pair(x_, P_, u, dt);
+    current_time_ += dt;
+    if (record_history) {
+        history_.push_back(HistoryEntry{current_time_, x_, P_, u, dt, true});
+        const double cutoff = current_time_ - cfg_.history_buffer_s;
+        while (history_.size() > 2 && history_.front().t < cutoff) {
+            history_.pop_front();
+        }
+    }
+}
+
+UpdateInfo GNSSIMUEKF::update_pair(Vec8& x, Mat8& P, const Eigen::Vector2d& z) {
     UpdateInfo info;
-    info.innovation = z - H_ * x_;
-    const Eigen::Matrix2d S = H_ * P_ * H_.transpose() + R_;
+    info.innovation = z - H_ * x;
+    const Eigen::Matrix2d S = H_ * P * H_.transpose() + R_;
     const Eigen::Matrix2d S_inv = S.inverse();
     info.nis = (info.innovation.transpose() * S_inv * info.innovation)(0, 0);
 
     if (cfg_.enable_gating && info.nis > cfg_.gate_chi2) {
+        ++consecutive_rejects_;
+        if (cfg_.max_consecutive_rejects > 0 && consecutive_rejects_ >= cfg_.max_consecutive_rejects) {
+            // Anti-lockout soft reset: inflate position/velocity covariance & accept frame
+            P.block<2, 2>(0, 0) *= cfg_.cov_inflate_factor;
+            P(0, 0) = std::max(P(0, 0), R_(0, 0) * cfg_.cov_inflate_factor);
+            P(1, 1) = std::max(P(1, 1), R_(1, 1) * cfg_.cov_inflate_factor);
+            P.block<2, 2>(2, 2) *= 2.0;
+            ensure_psd(P);
+            x(0) = z(0);
+            x(1) = z(1);
+            consecutive_rejects_ = 0;
+            info.accepted = true;
+            info.lockout_reset = true;
+            info.min_eig = ensure_psd(P);
+            return info;
+        }
         info.accepted = false;
-        info.min_eig = ensure_psd(P_);
+        info.min_eig = ensure_psd(P);
         return info;
     }
 
-    const Eigen::Matrix<double, 8, 2> K = P_ * H_.transpose() * S_inv;
-    x_ += K * info.innovation;
-    x_(4) = wrap_angle(x_(4));
+    consecutive_rejects_ = 0;
+    const Eigen::Matrix<double, 8, 2> K = P * H_.transpose() * S_inv;
+    x += K * info.innovation;
+    x(4) = wrap_angle(x(4));
 
     const Mat8 I8 = Mat8::Identity();
     if (cfg_.use_joseph_form) {
         const Mat8 IKH = I8 - K * H_;
-        P_ = IKH * P_ * IKH.transpose() + K * R_ * K.transpose();
+        P = IKH * P * IKH.transpose() + K * R_ * K.transpose();
     } else {
-        P_ = (I8 - K * H_) * P_;
+        P = (I8 - K * H_) * P;
     }
-    info.min_eig = ensure_psd(P_);
+    info.min_eig = ensure_psd(P);
     info.accepted = true;
+    return info;
+}
+
+UpdateInfo GNSSIMUEKF::update(const Eigen::Vector2d& z) {
+    UpdateInfo info = update_pair(x_, P_, z);
+    if (!history_.empty()) {
+        history_.back().x = x_;
+        history_.back().P = P_;
+    }
+    return info;
+}
+
+UpdateInfo GNSSIMUEKF::update_with_delay_compensation(const Eigen::Vector2d& z, double sample_time) {
+    if (history_.empty()) {
+        return update(z);
+    }
+    std::vector<HistoryEntry> entries(history_.begin(), history_.end());
+    size_t best_idx = 0;
+    double best_dt = std::abs(entries[0].t - sample_time);
+    for (size_t i = 1; i < entries.size(); ++i) {
+        const double d = std::abs(entries[i].t - sample_time);
+        if (d < best_dt) {
+            best_dt = d;
+            best_idx = i;
+        }
+    }
+    if (best_idx == entries.size() - 1) {
+        return update(z);
+    }
+
+    UpdateInfo info = update_pair(entries[best_idx].x, entries[best_idx].P, z);
+    if (!info.accepted) {
+        return info;
+    }
+
+    Vec8 x_cur = entries[best_idx].x;
+    Mat8 P_cur = entries[best_idx].P;
+    for (size_t i = best_idx + 1; i < entries.size(); ++i) {
+        if (entries[i].has_u && entries[i].dt > 0.0) {
+            predict_pair(x_cur, P_cur, entries[i].u, entries[i].dt);
+            entries[i].x = x_cur;
+            entries[i].P = P_cur;
+        }
+    }
+    x_ = x_cur;
+    P_ = P_cur;
+    history_ = std::deque<HistoryEntry>(entries.begin(), entries.end());
     return info;
 }
 

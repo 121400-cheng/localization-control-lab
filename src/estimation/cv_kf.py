@@ -22,12 +22,18 @@ class ConstantVelocityKF:
         use_joseph_form: bool = True,
         enable_gating: bool = False,
         gate_chi2: float = 13.816,
+        max_consecutive_rejects: int = 0,
+        cov_inflate_factor: float = 10.0,
     ) -> None:
         self.accel_process_std = float(accel_process_std)
         self.gnss_pos_std = float(gnss_pos_std)
         self.use_joseph_form = bool(use_joseph_form)
         self.enable_gating = bool(enable_gating)
         self.gate_chi2 = float(gate_chi2)
+        self.max_consecutive_rejects = int(max_consecutive_rejects)
+        self.cov_inflate_factor = float(cov_inflate_factor)
+        self.consecutive_rejects = 0
+        self.lockout_resets = 0
 
         self.x = np.zeros(4, dtype=float)
         self.P = np.diag([
@@ -47,6 +53,8 @@ class ConstantVelocityKF:
     def initialize(self, px: float, py: float, vx: float = 0.0, vy: float = 0.0) -> None:
         self.x = np.array([px, py, vx, vy], dtype=float)
         self.initialized = True
+        self.consecutive_rejects = 0
+        self.lockout_resets = 0
 
     def _build_F_Q(self, dt: float) -> tuple[np.ndarray, np.ndarray]:
         """构建离散状态转移矩阵 F 与白加速度过程噪声协方差 Q。"""
@@ -95,12 +103,34 @@ class ConstantVelocityKF:
         nis = float(y.T @ S_inv @ y)
 
         if self.enable_gating and nis > self.gate_chi2:
+            self.consecutive_rejects += 1
+            if self.max_consecutive_rejects > 0 and self.consecutive_rejects >= self.max_consecutive_rejects:
+                # 连续拒收触发软重初始化：放大位置/速度协方差并接受当前观测，防止门限锁死
+                self.P[0:2, 0:2] *= self.cov_inflate_factor
+                self.P[0, 0] = max(self.P[0, 0], self.R[0, 0] * self.cov_inflate_factor)
+                self.P[1, 1] = max(self.P[1, 1], self.R[1, 1] * self.cov_inflate_factor)
+                self.P[2:4, 2:4] *= 2.0
+                self.P = 0.5 * (self.P + self.P.T)
+                self.x[0] = float(z[0])
+                self.x[1] = float(z[1])
+                self.consecutive_rejects = 0
+                self.lockout_resets += 1
+                return {
+                    "accepted": True,
+                    "lockout_reset": True,
+                    "innovation": y,
+                    "nis": nis,
+                    "min_eig": float(np.min(np.linalg.eigvalsh(self.P))),
+                }
             return {
                 "accepted": False,
+                "lockout_reset": False,
                 "innovation": y,
                 "nis": nis,
                 "min_eig": float(np.min(np.linalg.eigvalsh(self.P))),
             }
+
+        self.consecutive_rejects = 0
 
         K = self.P @ self.H.T @ S_inv
         self.x = self.x + K @ y

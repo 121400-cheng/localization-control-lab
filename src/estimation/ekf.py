@@ -68,6 +68,8 @@ class GNSSIMUEKF:
         gate_chi2: float = 13.816,
         min_eig_eps: float = 1e-12,
         history_buffer_s: float = 2.0,
+        max_consecutive_rejects: int = 0,
+        cov_inflate_factor: float = 10.0,
     ) -> None:
         self.accel_noise_std = float(accel_noise_std)
         self.gyro_noise_std = float(gyro_noise_std)
@@ -79,6 +81,10 @@ class GNSSIMUEKF:
         self.gate_chi2 = float(gate_chi2)
         self.min_eig_eps = float(min_eig_eps)
         self.history_buffer_s = float(history_buffer_s)
+        self.max_consecutive_rejects = int(max_consecutive_rejects)
+        self.cov_inflate_factor = float(cov_inflate_factor)
+        self.consecutive_rejects = 0
+        self.lockout_resets = 0
 
         self.x = np.zeros(8, dtype=float)
         self.P = np.diag([
@@ -116,6 +122,8 @@ class GNSSIMUEKF:
             dtype=float,
         )
         self.current_time = float(t0)
+        self.consecutive_rejects = 0
+        self.lockout_resets = 0
         self.history.clear()
         self.history.append(
             HistoryEntry(t=self.current_time, x=self.x.copy(), P=self.P.copy(), u=None, dt=0.0)
@@ -279,13 +287,37 @@ class GNSSIMUEKF:
         nis = float(y.T @ S_inv @ y)
 
         if self.enable_gating and nis > self.gate_chi2:
+            self.consecutive_rejects += 1
+            if self.max_consecutive_rejects > 0 and self.consecutive_rejects >= self.max_consecutive_rejects:
+                # 连续拒收触发软重初始化：放大位置/速度协方差并重新锚定位置，防止门限锁死
+                P_new = P.copy()
+                P_new[0:2, 0:2] *= self.cov_inflate_factor
+                P_new[0, 0] = max(P_new[0, 0], self.R[0, 0] * self.cov_inflate_factor)
+                P_new[1, 1] = max(P_new[1, 1], self.R[1, 1] * self.cov_inflate_factor)
+                P_new[2:4, 2:4] *= 2.0
+                P_new, min_eig = self._ensure_psd(P_new)
+                x_new = x.copy()
+                x_new[0] = float(z[0])
+                x_new[1] = float(z[1])
+                self.consecutive_rejects = 0
+                self.lockout_resets += 1
+                return x_new, P_new, {
+                    "accepted": True,
+                    "lockout_reset": True,
+                    "innovation": y,
+                    "nis": nis,
+                    "min_eig": min_eig,
+                }
             _, min_eig = self._ensure_psd(P)
             return x, P, {
                 "accepted": False,
+                "lockout_reset": False,
                 "innovation": y,
                 "nis": nis,
                 "min_eig": min_eig,
             }
+
+        self.consecutive_rejects = 0
 
         K = P @ self.H.T @ S_inv
         x_upd = x + K @ y
