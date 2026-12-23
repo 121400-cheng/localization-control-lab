@@ -18,7 +18,7 @@
 | E07 | **公开实测数据 (NCLT)** | PASS | `2012-01-08` 双窗口回放；`winB`: raw `4.90 m` / KF `5.85 m` / EKF `6.21 m`；`winA`: 复现固定门限锁死 (`232/462` 拒收, `241.51 m`) |
 | E07_ext | **NCLT 跨日期与修复** | PASS | 新增 `2012-01-15`（`winC`/`winD` 均为 `0` 拒收）；`winA` 防锁死 `241.51 → 10.42 m` (-95.7%)；模拟 5s 失锁全部恢复 |
 | E08 | 跨平台工程对照 | **四端全 PASS** | **MATLAB R2021b** EKF `max|dx|=1.776e-15`；**Simulink** 2000步闭环 `2.083e-12 m`；**C++17/Eigen** GitHub Actions Run `51216749584` 实机编译比对 **`PASS`** |
-| E09 | 自动化评价平台 | PASS | 需求追踪矩阵 RTM **`15 PASS / 0 BLOCKED`**；自动输出 CSV/JSON/MD |
+| E09 | 自动化评价平台 | PASS | 需求追踪矩阵 RTM **`16 PASS / 0 BLOCKED`**；自动输出 CSV/JSON/MD |
 | E11 | **鲁棒/自适应/轮速NHC** | PASS | `src/estimation/robust_ekf.py`；NCLT `winB` `2.81 m`（较 `raw_gps 4.90 m` 降 **42.7%**）；`winC` 15s 失锁末端 `10.18 m`（较无轮速 `31.46 m` 降 **67.6%**） |
 | E12 | **故障闭环 + 离散 LTV-MPC** | PASS | `src/control/mpc.py`；`huber_wheel_nhc_ekf` 将 10s 失锁走廊越界率从 `40%` 降至 **`0%`**，并解决长失锁协方差膨胀导致恢复期 Huber 漏放野值问题（复合故障跟踪 `2.25 → 0.40 m`）；LTV-MPC 角速度变化率较 LQR 降低 **83.6%**（`0%` 饱和，单步 `1.02 ms`） |
 | E10 | GitHub 交付准备 | PASS | README、CI (`ci.yml`)、文档、隐私/大文件审计与本地 Git 提交就绪 |
